@@ -1,0 +1,9 @@
+# Example configuration for EvalPipe
+# Use this with the test_data.csv to test the pipeline
+
+provider: openai
+model: gpt-4o-mini
+temperature: 0.7
+max_tokens: 100
+prompt_template: "Answer this question briefly: {prompt}"
+response_column: llm_response

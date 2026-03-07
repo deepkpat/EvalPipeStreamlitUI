@@ -1,0 +1,8 @@
+# Example echo configuration for EvalPipe
+# No API key needed - simulates LLM responses locally
+
+provider: echo
+echo_prefix: "[ECHO]"
+echo_delay: 0.1
+prompt_template: "{prompt}"
+response_column: llm_response
