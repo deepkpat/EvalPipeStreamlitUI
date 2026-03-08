@@ -28,6 +28,3 @@ with tabs[1]:
 
 with tabs[2]:
     render_progress()
-
-if "current_tab" in st.session_state:
-    st.session_state.current_tab = 0

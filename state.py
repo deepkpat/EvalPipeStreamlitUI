@@ -20,6 +20,7 @@ def init_state():
         "processed_count": 0,
         "is_processing": False,
         "processing_index": 0,
+        "processing_complete": False,
         "current_tab": 0,
     }
     for key, value in defaults.items():
@@ -83,6 +84,27 @@ def finish_processing() -> None:
     """Mark processing as complete."""
     st.session_state.is_processing = False
     st.session_state.processing_index = 0
+    st.session_state.processing_complete = True
+
+
+def reset_processing_state() -> None:
+    """Reset processing state but keep CSV data and config."""
+    st.session_state.is_processing = False
+    st.session_state.processed_count = 0
+    st.session_state.processing_results = []
+    st.session_state.processing_index = 0
+    st.session_state.processing_complete = False
+
+
+def is_processing_complete() -> bool:
+    return st.session_state.get("processing_complete", False)
+
+
+def has_processing_results() -> bool:
+    return (
+        st.session_state.processing_results is not None
+        and len(st.session_state.processing_results) > 0
+    )
 
 
 def reset_state() -> None:

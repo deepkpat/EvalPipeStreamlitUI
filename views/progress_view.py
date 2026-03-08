@@ -1,6 +1,7 @@
 """Tab 3: Progress and Results."""
 
 import streamlit as st
+from datetime import datetime
 
 from config.loader import parse_config
 from processors.llm_processor import llm_processor
@@ -11,8 +12,12 @@ from state import (
     get_processing_index,
     get_results,
     has_csv,
+    has_processing_results,
     increment_processing_index,
     is_processing,
+    is_processing_complete,
+    reset_processing_state,
+    reset_state,
     start_processing,
     update_progress,
 )
@@ -23,6 +28,23 @@ from utils.csv_utils import (
 )
 
 BATCH_SIZE = 4
+
+
+def get_timestamped_filename(prefix: str = "results") -> str:
+    return f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+
+
+def start_processing_callback():
+    start_processing()
+
+
+def run_again_callback():
+    reset_processing_state()
+    start_processing()
+
+
+def reset_all_callback():
+    reset_state()
 
 
 def process_batch():
@@ -64,11 +86,11 @@ def render():
     processed = get_processed_count()
     results = get_results()
 
-    if processed == 0 and not is_processing():
+    if processed == 0 and not is_processing() and not has_processing_results():
         st.info("Click 'Start Processing' to begin.")
-        if st.button("Start Processing"):
-            start_processing()
-            st.rerun()
+        st.button(
+            "Start Processing", type="primary", on_click=start_processing_callback
+        )
 
     elif is_processing():
         has_more = process_batch()
@@ -85,12 +107,17 @@ def render():
             finish_processing()
             st.rerun()
 
-    else:
+    elif has_processing_results():
         config_yaml = st.session_state.yaml_config
         _, config, _ = parse_config(config_yaml)
 
-        st.progress(1.0)
-        st.success(f"Processing complete! {processed} rows processed.")
+        if is_processing_complete():
+            st.progress(1.0)
+            st.success(f"Processing complete! {processed} rows processed.")
+        else:
+            st.warning(
+                f"Processing interrupted. Showing partial results for {processed} of {total_rows} rows."
+            )
 
         result_df = add_results_to_dataframe(df.copy(), results, config.response_column)
         summary = calculate_summary(result_df, config.response_column)
@@ -111,6 +138,17 @@ def render():
         st.download_button(
             label="Download Results CSV",
             data=csv_data,
-            file_name="results.csv",
+            file_name=get_timestamped_filename("results"),
             mime="text/csv",
         )
+
+        st.divider()
+        col1, col2 = st.columns(2)
+        with col1:
+            st.button(
+                "Run Again", on_click=run_again_callback, use_container_width=True
+            )
+        with col2:
+            st.button(
+                "Reset All", on_click=reset_all_callback, use_container_width=True
+            )
